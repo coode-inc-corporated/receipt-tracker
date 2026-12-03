@@ -1,7 +1,6 @@
 import { ConfigModule } from "@nestjs/config";
 import { envSchema } from "./common/config/env.schema";
 
-console.log(process.env);
 
 export const configModule =  ConfigModule.forRoot({
     envFilePath: [
