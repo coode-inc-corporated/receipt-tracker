@@ -1,11 +1,23 @@
-import { Controller, Get, HttpCode, Post, Headers, Body } from '@nestjs/common';
-import { TelegramService } from '../application/telegram.service';
-import type { TelegramWebhookHeadersDto } from './dto/telegram-webhook-headers.dto';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Body,
+  UseGuards,
+} from '@nestjs/common';
+import { Bot } from 'grammy';
 import type { Update } from 'grammy/types';
+import { TelegramService } from '../application/telegram.service';
+import { TelegramWebhookGuard } from './guards/telegram-webhook.guard';
+import { telegramUpdateSchema } from './dto/telegram-update.dto';
 
 @Controller()
 export class TelegramController {
-  constructor(private readonly telegramService: TelegramService) {}
+  constructor(
+    private readonly telegramService: TelegramService,
+    private readonly bot: Bot,
+  ) {}
 
   @Get()
   getHello(): string {
@@ -13,12 +25,11 @@ export class TelegramController {
   }
 
   @Post('/telegram/webhook')
+  @UseGuards(TelegramWebhookGuard)
   @HttpCode(200)
   async handleWebhook(
-    @Headers()
-    headers: TelegramWebhookHeadersDto,
-    @Body() update: Update,
+    @Body({ schema: telegramUpdateSchema }) update: Update,
   ): Promise<void> {
-    await this.telegramService.handleWebhook(headers, update);
+    await this.bot.handleUpdate(update);
   }
 }
