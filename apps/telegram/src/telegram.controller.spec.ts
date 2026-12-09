@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { TelegramController } from './telegram.controller';
-import { TelegramService } from './telegram.service';
+import { Bot } from 'grammy';
+import { TelegramConfig } from './common/config/telegram.core.config';
+import { TelegramController } from './modules/tg/app/telegram.controller';
+import { TelegramService } from './modules/tg/application/telegram.service';
 
 describe('TelegramController', () => {
   let telegramController: TelegramController;
@@ -8,7 +10,11 @@ describe('TelegramController', () => {
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [TelegramController],
-      providers: [TelegramService],
+      providers: [
+        TelegramService,
+        { provide: Bot, useValue: {} },
+        { provide: TelegramConfig, useValue: {} },
+      ],
     }).compile();
 
     telegramController = app.get<TelegramController>(TelegramController);

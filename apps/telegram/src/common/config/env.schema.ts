@@ -6,4 +6,6 @@ export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
+  TELEGRAM_BOT_TOKEN: z.string().trim().min(1),
+  TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[A-Za-z0-9_-]{1,256}$/),
 });

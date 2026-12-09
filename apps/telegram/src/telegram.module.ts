@@ -1,19 +1,14 @@
-import { configModuleTelegram } from './config-dynamic-module';
+import { configModuleTelegram } from './common/config/config-dynamic-module';
 import { Module } from '@nestjs/common';
-import { TelegramController } from './telegram.controller';
-import { TelegramService } from './telegram.service';
+import { TelegramController } from './modules/tg/app/telegram.controller';
+import { TelegramService } from './modules/tg/application/telegram.service';
 import { CoreModule } from './common/core.module';
-
-
+import { telegramBotProvider } from './common/setup/telegram-bot.provider';
 
 @Module({
-  imports: [ 
-  configModuleTelegram,
-  CoreModule,
-],
+  imports: [configModuleTelegram, CoreModule],
 
   controllers: [TelegramController],
-  providers: [TelegramService],
+  providers: [TelegramService, telegramBotProvider],
 })
-
 export class TelegramModule {}

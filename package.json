@@ -42,6 +42,7 @@
     "@nestjs/platform-fastify": "^12.4.0",
     "@nestjs/swagger": "^12.1.1",
     "@nestjs/typeorm": "^12.0.3",
+    "grammy": "^1.48.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
