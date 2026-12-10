@@ -1,9 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { SavePhotoStorage } from '../infrastructure/saveReceiptPhoto';
+import {
+  TELEGRAM_USER_REGISTRATION,
+  type TelegramUserRegistration,
+} from './interfaces/telegram-user-registration.interface';
 
 @Injectable()
 export class TelegramService {
-  constructor(private readonly savePhotoStorage: SavePhotoStorage) {}
+  constructor(
+    @Inject(TELEGRAM_USER_REGISTRATION)
+    private readonly userRegistration: TelegramUserRegistration,
+    private readonly savePhotoStorage: SavePhotoStorage,
+  ) {}
 
   getHello(): string {
     return 'Hello World!';
@@ -11,5 +19,9 @@ export class TelegramService {
 
   async saveReceiptPhoto(filePath: string): Promise<void> {
     await this.savePhotoStorage.save(filePath);
+  }
+
+  async registerUser(telegramUserId: string): Promise<void> {
+    return this.userRegistration.register(telegramUserId);
   }
 }

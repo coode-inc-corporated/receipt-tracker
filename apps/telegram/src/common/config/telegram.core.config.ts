@@ -20,4 +20,12 @@ export class TelegramConfig {
   get webhookSecret(): string {
     return this.config.getOrThrow<string>('TELEGRAM_WEBHOOK_SECRET');
   }
+
+  get coreTcpHost(): string {
+    return this.config.getOrThrow<string>('CORE_TCP_HOST');
+  }
+
+  get coreTcpPort(): string {
+    return this.config.getOrThrow<string>('CORE_TCP_PORT');
+  }
 }
