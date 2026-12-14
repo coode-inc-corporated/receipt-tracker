@@ -1,12 +1,18 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { SavePhotoStorage } from '../infrastructure/saveReceiptPhoto';
 import {
   TELEGRAM_USER_REGISTRATION,
   type TelegramUserRegistration,
-} from './interfaces/telegram-user-registration.interface';
+} from './contracts/telegram-user-registration.interface';
+import {
+  SaveReceiptPhotoResult,
+  StartResult,
+} from './contracts/telegram-result.types';
 
 @Injectable()
 export class TelegramService {
+  private readonly logger = new Logger(TelegramService.name);
+
   constructor(
     @Inject(TELEGRAM_USER_REGISTRATION)
     private readonly userRegistration: TelegramUserRegistration,
@@ -17,11 +23,33 @@ export class TelegramService {
     return 'Hello World!';
   }
 
-  async saveReceiptPhoto(filePath: string): Promise<void> {
-    await this.savePhotoStorage.save(filePath);
+  async start(
+    telegramUserId?: number,
+    chatType?: string,
+  ): Promise<StartResult> {
+    if (chatType !== 'private' || telegramUserId === undefined) {
+      return 'ignored';
+    }
+
+    try {
+      await this.userRegistration.register(String(telegramUserId));
+      return 'success';
+    } catch (error: unknown) {
+      this.logger.error(
+        'Не удалось зарегистрировать пользователя в Core',
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      return 'error';
+    }
   }
 
-  async registerUser(telegramUserId: string): Promise<void> {
-    return this.userRegistration.register(telegramUserId);
+  async saveReceiptPhoto(filePath?: string): Promise<SaveReceiptPhotoResult> {
+    if (!filePath) {
+      return 'fileNotFound';
+    }
+
+    await this.savePhotoStorage.save(filePath);
+    return 'success';
   }
 }

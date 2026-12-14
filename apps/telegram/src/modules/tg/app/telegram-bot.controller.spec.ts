@@ -1,8 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Bot, Context } from 'grammy';
-import type { Chat, Update } from 'grammy/types';
-import { TelegramService } from '../../application/telegram.service';
-import { StartHandler } from './start.handler';
+import type { Update } from 'grammy/types';
+import { TELEGRAM_USER_REGISTRATION } from '../application/contracts/telegram-user-registration.interface';
+import { TelegramService } from '../application/telegram.service';
+import { SavePhotoStorage } from '../infrastructure/saveReceiptPhoto';
+import { TelegramBotController } from './telegram-bot.controller';
 
 const sender = { id: 123456789, is_bot: false, first_name: 'Анна' };
 const privateChat = {
@@ -11,7 +14,7 @@ const privateChat = {
   first_name: sender.first_name,
 } as const;
 
-function startUpdate(chat: Chat): Update {
+function startUpdate(chat: NonNullable<Update['message']>['chat']): Update {
   return {
     update_id: 1,
     message: {
@@ -25,7 +28,7 @@ function startUpdate(chat: Chat): Update {
   };
 }
 
-describe('StartHandler', () => {
+describe('TelegramBotController /start', () => {
   let app: TestingModule;
   let bot: Bot;
   let reply: jest.SpiedFunction<Context['reply']>;
@@ -35,8 +38,13 @@ describe('StartHandler', () => {
     registerUser.mockReset().mockResolvedValue(undefined);
     app = await Test.createTestingModule({
       providers: [
-        StartHandler,
-        { provide: TelegramService, useValue: { registerUser } },
+        TelegramBotController,
+        TelegramService,
+        { provide: SavePhotoStorage, useValue: {} },
+        {
+          provide: TELEGRAM_USER_REGISTRATION,
+          useValue: { register: registerUser },
+        },
       ],
     }).compile();
 
@@ -66,7 +74,7 @@ describe('StartHandler', () => {
       chat: privateChat,
       text: 'Тестовый ответ',
     });
-    app.get(StartHandler).register(bot);
+    app.get(TelegramBotController).register(bot);
   });
 
   afterEach(async () => {
@@ -89,10 +97,18 @@ describe('StartHandler', () => {
   });
 
   it('asks the user to retry if registration fails', async () => {
-    registerUser.mockRejectedValueOnce(new Error('Core unavailable'));
+    const logError = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
+    const error = new Error('Core unavailable');
+    registerUser.mockRejectedValueOnce(error);
 
     await bot.handleUpdate(startUpdate(privateChat));
 
+    expect(logError).toHaveBeenCalledWith(
+      'Не удалось зарегистрировать пользователя в Core',
+      error.stack,
+    );
     expect(reply).toHaveBeenCalledTimes(1);
     expect(reply).toHaveBeenCalledWith(
       'Не удалось завершить регистрацию. Попробуй /start позже.',

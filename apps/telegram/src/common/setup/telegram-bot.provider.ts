@@ -1,25 +1,22 @@
 import { type FactoryProvider } from '@nestjs/common';
 import { Bot } from 'grammy';
 import { TelegramConfig } from '../config/telegram.core.config';
-import { PhotoHandler } from '../../modules/tg/app/handlers/photo.handler';
-import { StartHandler } from '../../modules/tg/app/handlers/start.handler';
+import { TelegramBotController } from '../../modules/tg/app/telegram-bot.controller';
 
 export const telegramBotProvider: FactoryProvider<Bot> = {
   provide: Bot,
-  inject: [TelegramConfig, PhotoHandler, StartHandler],
+  inject: [TelegramConfig, TelegramBotController],
 
   useFactory: async (
     config: TelegramConfig,
-    photoHandler: PhotoHandler,
-    startHandler: StartHandler,
+    telegramBotController: TelegramBotController,
   ) => {
     const token = config.telegram_bot_token;
     const bot = new Bot(token);
 
-    startHandler.register(bot);
-    photoHandler.register(bot);
+    telegramBotController.register(bot);
 
-    await bot.init(); //первый запрос бота к Telegram - getMe
+    await bot.init();
     return bot;
   },
 };

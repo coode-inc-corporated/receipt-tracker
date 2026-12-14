@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
-import type { TelegramUserRegistration } from '../application/interfaces/telegram-user-registration.interface';
+import type { TelegramUserRegistration } from '../application/contracts/telegram-user-registration.interface';
 
 export const CORE_TCP_CLIENT = 'CORE_TCP_CLIENT';
 

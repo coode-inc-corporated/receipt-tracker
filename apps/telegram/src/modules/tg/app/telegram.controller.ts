@@ -10,7 +10,7 @@ import { Bot } from 'grammy';
 import type { Update } from 'grammy/types';
 import { TelegramService } from '../application/telegram.service';
 import { TelegramWebhookGuard } from './guards/telegram-webhook.guard';
-import { telegramUpdateSchema } from './dto/telegram-update.dto';
+import { telegramUpdateSchema } from './contracts/dto/telegram-update.dto';
 
 @Controller()
 export class TelegramController {

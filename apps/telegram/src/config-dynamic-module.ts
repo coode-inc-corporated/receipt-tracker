@@ -1,5 +1,5 @@
 import { ConfigModule } from "@nestjs/config";
-import { envSchema } from "./env.schema";
+import { envSchema } from "./common/config/env.schema";
 
 export const configModuleTelegram = ConfigModule.forRoot({
 

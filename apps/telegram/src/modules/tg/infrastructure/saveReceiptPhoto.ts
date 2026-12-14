@@ -5,6 +5,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { extname, join } from 'node:path';
 import { TelegramConfig } from '../../../common/config/telegram.core.config';
+import { TELEGRAM_FILE_API_URL } from './telegram.constants';
 
 @Injectable()
 export class SavePhotoStorage {
@@ -12,9 +13,7 @@ export class SavePhotoStorage {
 
   async save(filePath: string): Promise<void> {
     const token = this.config.telegram_bot_token;
-    const response = await fetch(
-      `https://api.telegram.org/file/bot${token}/${filePath}`,
-    );
+    const response = await fetch(`${TELEGRAM_FILE_API_URL}${token}/${filePath}`);
 
     if (!response.ok) {
       throw new Error(`Не удалось скачать фото: HTTP ${response.status}`);

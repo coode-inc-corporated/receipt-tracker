@@ -1,10 +1,9 @@
-import { configModuleTelegram } from './common/config/config-dynamic-module';
+import { configModuleTelegram } from './config-dynamic-module';
 import { Module } from '@nestjs/common';
 import { TelegramController } from './modules/tg/app/telegram.controller';
 import { TelegramService } from './modules/tg/application/telegram.service';
 import { CoreModule } from './common/core.module';
 import { telegramBotProvider } from './common/setup/telegram-bot.provider';
-import { PhotoHandler } from './modules/tg/app/handlers/photo.handler';
 import { SavePhotoStorage } from './modules/tg/infrastructure/saveReceiptPhoto';
 import {
   ClientsModule,
@@ -16,8 +15,8 @@ import {
   CoreUserRegistrationClient,
 } from './modules/tg/infrastructure/core-user-registration.client';
 import { TelegramConfig } from './common/config/telegram.core.config';
-import { TELEGRAM_USER_REGISTRATION } from './modules/tg/application/interfaces/telegram-user-registration.interface';
-import { StartHandler } from './modules/tg/app/handlers/start.handler';
+import { TELEGRAM_USER_REGISTRATION } from './modules/tg/application/contracts/telegram-user-registration.interface';
+import { TelegramBotController } from './modules/tg/app/telegram-bot.controller';
 
 @Module({
   imports: [
@@ -43,13 +42,12 @@ import { StartHandler } from './modules/tg/app/handlers/start.handler';
   providers: [
     TelegramService,
     telegramBotProvider,
-    PhotoHandler,
-    StartHandler,
     SavePhotoStorage,
     {
       provide: TELEGRAM_USER_REGISTRATION,
       useClass: CoreUserRegistrationClient,
     },
+    TelegramBotController,
   ],
 })
 export class TelegramModule {}
