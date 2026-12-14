@@ -1,7 +1,27 @@
-import { StandardSchemaValidationPipe } from "@nestjs/common";
-import { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { DomainException, DomainExceptionCode } from '@app/common';
+import { StandardSchemaValidationPipe } from '@nestjs/common';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
-export function validationSetup(app: NestFastifyApplication): void { 
+export function validationSetup(app: NestFastifyApplication): void {
+  app.useGlobalPipes(
+    new StandardSchemaValidationPipe({
+      exceptionFactory: (issues) => {
+        const extensions = issues.map((issue) => ({
+          key:
+            issue.path
+              ?.map((segment) =>
+                String(typeof segment === 'object' ? segment.key : segment),
+              )
+              .join('.') || '$',
+          message: issue.message,
+        }));
 
-    app.useGlobalPipes( new StandardSchemaValidationPipe())
+        return new DomainException({
+          code: DomainExceptionCode.ValidationError,
+          message: 'Validation failed',
+          extensions,
+        });
+      },
+    }),
+  );
 }

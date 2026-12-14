@@ -59,13 +59,15 @@ receipt-tracker/
 
 - Оба приложения используют Fastify. Конфигурационные классы и `initSetup` находятся в `src/common/config` и `src/common/setup` каждого приложения.
 - В Core `initSetup` включает shutdown hooks, настраивает Swagger и CORS и регистрирует глобальный `StandardSchemaValidationPipe` для параметров маршрутов со схемой. В Telegram `initSetup` включает shutdown hooks.
+- В Core модуль `CoreModule` регистрирует два глобальных HTTP-фильтра через `APP_FILTER`. Nest проверяет их в обратном порядке регистрации. Для `DomainException` срабатывает `DomainHttpExceptionsFilter`, для остальных исключений — `AllHttpExceptionsFilter`.
 - CORS в Core разрешает любые источники вне production. В production источники задаются через `CORS_ALLOWED_ORIGINS`. Передача credentials отключена.
 - Swagger: `/api`; OpenAPI JSON: `/api-json`. Это адреса документации, а не глобальный префикс бизнес-маршрутов.
 - Core подключает `ConfigModule`, `CoreModule` и `InfrastructureModule → DatabaseModule`.
 - TypeORM использует параметры окружения, `autoLoadEntities: true`, `synchronize: false` и SQL-логирование.
 - PostgreSQL 17 описан в Compose; пароль берётся из переменной `POSTGRES_PASSWORD`.
 - Контроллеры и сервисы пока шаблонные. Бизнес-сущности, репозитории и миграции не созданы.
-- `libs/common` пока шаблонная. `libs/contracts` и `libs/core` не созданы; добавлять их следует по потребности.
+- `libs/common` экспортирует `DomainExceptionCode` и `DomainException` через `@app/common`. Исключение содержит числовой код, сообщение и массив деталей `extensions` и не зависит от транспорта.
+- `libs/contracts` и `libs/core` пока не созданы. Добавлять их следует по потребности.
 - Подключение `@fastify/cookie` отложено. ObserveModule не подключён.
 
 ## Будущие бизнес-модули
