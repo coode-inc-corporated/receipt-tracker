@@ -1,15 +1,22 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommonService } from './common.service';
 
 describe('CommonService', () => {
   let service: CommonService;
 
+  let moduleRef: TestingModule;
+
+  afterEach(async () => {
+    await moduleRef?.close();
+  });
+
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       providers: [CommonService],
     }).compile();
 
-    service = module.get<CommonService>(CommonService);
+    service = moduleRef.get<CommonService>(CommonService);
   });
 
   it('should be defined', () => {
