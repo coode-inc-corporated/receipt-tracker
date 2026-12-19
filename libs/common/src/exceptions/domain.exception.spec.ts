@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { DomainExceptionCode } from './domain-exception-code.enum';
 import { DomainException } from './domain.exception';
 

@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Bot } from 'grammy';
 import { TelegramConfig } from './common/config/telegram.core.config';
@@ -9,8 +10,14 @@ import { SavePhotoStorage } from './modules/tg/infrastructure/saveReceiptPhoto';
 describe('TelegramController', () => {
   let telegramController: TelegramController;
 
+  let moduleRef: TestingModule;
+
+  afterEach(async () => {
+    await moduleRef?.close();
+  });
+
   beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       controllers: [TelegramController],
       providers: [
         TelegramService,
@@ -19,12 +26,12 @@ describe('TelegramController', () => {
         { provide: SavePhotoStorage, useValue: {} },
         {
           provide: TELEGRAM_USER_REGISTRATION,
-          useValue: { register: jest.fn().mockResolvedValue(undefined) },
+          useValue: { register: vi.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();
 
-    telegramController = app.get<TelegramController>(TelegramController);
+    telegramController = moduleRef.get<TelegramController>(TelegramController);
   });
 
   describe('root', () => {

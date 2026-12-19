@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Bot, Context } from 'grammy';
@@ -31,8 +33,8 @@ function startUpdate(chat: NonNullable<Update['message']>['chat']): Update {
 describe('TelegramBotController /start', () => {
   let app: TestingModule;
   let bot: Bot;
-  let reply: jest.SpiedFunction<Context['reply']>;
-  const registerUser = jest.fn<Promise<void>, [string]>();
+  let reply: MockInstance<Context['reply']>;
+  const registerUser = vi.fn<(id: string) => Promise<void>>();
 
   beforeEach(async () => {
     registerUser.mockReset().mockResolvedValue(undefined);
@@ -68,7 +70,7 @@ describe('TelegramBotController /start', () => {
         supports_join_request_queries: false,
       },
     });
-    reply = jest.spyOn(Context.prototype, 'reply').mockResolvedValue({
+    reply = vi.spyOn(Context.prototype, 'reply').mockResolvedValue({
       message_id: 2,
       date: 1,
       chat: privateChat,
@@ -78,7 +80,6 @@ describe('TelegramBotController /start', () => {
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
     await app?.close();
   });
 
@@ -97,7 +98,7 @@ describe('TelegramBotController /start', () => {
   });
 
   it('asks the user to retry if registration fails', async () => {
-    const logError = jest
+    const logError = vi
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => {});
     const error = new Error('Core unavailable');
