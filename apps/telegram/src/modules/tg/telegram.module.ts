@@ -1,26 +1,24 @@
-import { configModuleTelegram } from './config-dynamic-module';
 import { Module } from '@nestjs/common';
-import { TelegramController } from './modules/tg/app/telegram.controller';
-import { TelegramService } from './modules/tg/application/telegram.service';
-import { CoreModule } from './common/core.module';
-import { telegramBotProvider } from './common/setup/telegram-bot.provider';
-import { SavePhotoStorage } from './modules/tg/infrastructure/saveReceiptPhoto';
 import {
   ClientsModule,
   TcpClientOptions,
   Transport,
 } from '@nestjs/microservices';
+import { TelegramConfig } from '../../common/config/telegram.core.config';
+import { CoreModule } from '../../common/core.module';
+import { telegramBotProvider } from '../../common/setup/telegram-bot.provider';
+import { TelegramBotController } from './app/telegram-bot.controller';
+import { TelegramController } from './app/telegram.controller';
+import { TELEGRAM_USER_REGISTRATION } from './application/contracts/telegram-user-registration.interface';
+import { TelegramService } from './application/telegram.service';
 import {
   CORE_TCP_CLIENT,
   CoreUserRegistrationClient,
-} from './modules/tg/infrastructure/core-user-registration.client';
-import { TelegramConfig } from './common/config/telegram.core.config';
-import { TELEGRAM_USER_REGISTRATION } from './modules/tg/application/contracts/telegram-user-registration.interface';
-import { TelegramBotController } from './modules/tg/app/telegram-bot.controller';
+} from './infrastructure/core-user-registration.client';
+import { SavePhotoStorage } from './infrastructure/saveReceiptPhoto';
 
 @Module({
   imports: [
-    configModuleTelegram,
     CoreModule,
     ClientsModule.registerAsync([
       {

@@ -4,17 +4,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { CoreModule } from './common/core.module';
-
-
+import { loggerModule } from './logger-dynamic-module';
 
 @Module({
-  imports: [
-  configModule,
-  CoreModule,
-  InfrastructureModule],
+  imports: [configModule, loggerModule, CoreModule, InfrastructureModule],
   controllers: [AppController],
   providers: [AppService],
 })
-
-
 export class AppModule {}

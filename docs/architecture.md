@@ -20,7 +20,7 @@
 | Пакетный менеджер и сборка | pnpm, Rspack через Nest CLI                           |
 | База и ORM                 | PostgreSQL, TypeORM                                   |
 | Application-слой           | Сервисы, без отдельных Use Case-классов на старте     |
-| Логирование                | Встроенный Logger NestJS                              |
+| Логирование                | Logger NestJS, nestjs-pino, Pino и pino-http; log, debug, error |
 | Линтер и форматтер         | Oxlint, Prettier                                      |
 
 Snaptix — образец организации кода. Его Express, Prisma, CQRS, Gateway и транспортные решения не являются требованиями Receipt Tracker.
@@ -42,6 +42,7 @@ receipt-tracker/
 │   │   │   └── setup/settings/
 │   │   ├── infrastructure/database/
 │   │   ├── modules/
+│   │   ├── logger-dynamic-module.ts
 │   │   ├── app.module.ts
 │   │   └── main.ts
 │   └── telegram/src/
@@ -49,26 +50,76 @@ receipt-tracker/
 │       │   ├── config/
 │       │   └── setup/settings/
 │       ├── modules/tg/
-│       ├── telegram.module.ts
+│       │   └── telegram.module.ts
+│       ├── logger-dynamic-module.ts
+│       ├── app.module.ts
 │       └── main.ts
 ├── libs/common/
+│   ├── src/logging/
+│   └── test/
 ├── docs/
 ├── docker-compose.yml
 └── nest-cli.json
 ```
 
 - Оба приложения используют Fastify. Конфигурационные классы и `initSetup` находятся в `src/common/config` и `src/common/setup` каждого приложения.
-- В Core `initSetup` включает shutdown hooks, настраивает Swagger и CORS и регистрирует глобальный `StandardSchemaValidationPipe` для параметров маршрутов со схемой. В Telegram `initSetup` включает shutdown hooks.
+- В обоих приложениях `initSetup` первым подключает системный логгер Pino, затем включает shutdown hooks и настраивает глобальную валидацию. В Core дополнительно настраиваются Swagger и CORS.
 - В Core модуль `CoreModule` регистрирует два глобальных HTTP-фильтра через `APP_FILTER`. Nest проверяет их в обратном порядке регистрации. Для `DomainException` срабатывает `DomainHttpExceptionsFilter`, для остальных исключений — `AllHttpExceptionsFilter`.
-- CORS в Core разрешает любые источники вне production. В production источники задаются через `CORS_ALLOWED_ORIGINS`. Передача credentials отключена.
+- CORS в Core разрешает любые источники вне production. В production источники задаются через `CORS_ALLOWED_ORIGINS`. Передача credentials отключена, заголовок ответа `X-Request-ID` доступен браузерному клиенту.
 - Swagger: `/api`; OpenAPI JSON: `/api-json`. Это адреса документации, а не глобальный префикс бизнес-маршрутов.
-- Core подключает `ConfigModule`, `CoreModule` и `InfrastructureModule → DatabaseModule`.
-- TypeORM использует параметры окружения, `autoLoadEntities: true`, `synchronize: false` и SQL-логирование.
+- Core подключает `ConfigModule`, `LoggerModule`, `CoreModule` и `InfrastructureModule → DatabaseModule`.
+- В приложении Telegram корневой `AppModule` подключает конфигурацию, `LoggerModule`, локальный `CoreModule` и `TelegramModule`. В `TelegramModule` зарегистрированы HTTP-контроллер, обработчики бота, сервисы и TCP-клиент для регистрации пользователей в Core.
+- TypeORM использует параметры окружения, `autoLoadEntities: true`, `synchronize: false` и адаптер `TypeOrmLogger` для логирования через Pino.
 - PostgreSQL 17 описан в Compose; пароль берётся из переменной `POSTGRES_PASSWORD`.
-- Контроллеры и сервисы пока шаблонные. Бизнес-сущности, репозитории и миграции не созданы.
+- Контроллеры и сервисы Core пока шаблонные. Бизнес-сущности, репозитории и миграции не созданы.
 - `libs/common` экспортирует `DomainExceptionCode` и `DomainException` через `@app/common`. Исключение содержит числовой код, сообщение и массив деталей `extensions` и не зависит от транспорта.
 - `libs/contracts` и `libs/core` пока не созданы. Добавлять их следует по потребности.
 - Подключение `@fastify/cookie` отложено. ObserveModule не подключён.
+
+## Логирование
+
+Оба приложения имеют независимые экземпляры логгера, использующие общую фабрику `createPinoConfig` из `libs/common/src/logging/logger.config.ts`. Каждый `logger-dynamic-module.ts` регистрирует `LoggerModule.forRootAsync()` с `ConfigService` и именем сервиса. Функция `loggerSetup` вызывает `app.useLogger(app.get(Logger))`, где системный `Logger` импортируется из `nestjs-pino`.
+
+Общая функция `startApplication` ожидает загрузки конфигурации и запускает приложение. Параметры `bootstrapOptions` — `bufferLogs: true`, `autoFlushLogs: false` и `abortOnError: false`. Только после успешного `app.listen()` приложение передаёт накопленные записи в Pino через `app.flushLogs()`. При сбое конфигурации или запуска обработчик синхронно пишет в stderr безопасную JSON-запись с полями `level: error`, `time`, `service`, `stage` и `msg`, затем завершает процесс с кодом 1. Этот аварийный вывод не зависит от готовности Pino.
+
+Прикладные сервисы, контроллеры и фильтры используют стандартный `Logger` из `@nestjs/common`. Записи содержат `service`, `environment`, время, сообщение и контекст класса при его наличии. Вывод направляется в stdout. В development используется `pino-pretty`, в test, staging и production — JSON.
+
+| Уровень | Назначение |
+| --- | --- |
+| `log` | Значимые события приложения. Соответствует `info` Pino. |
+| `debug` | Техническая диагностика, успешные HTTP-запросы и SQL. |
+| `error` | Ошибки выполнения операций. |
+
+Системные `warn` и `fatal` отображаются как `log` и `error`. Вызовы `verbose` соответствуют `trace` и отфильтровываются при поддерживаемых значениях `LOG_LEVEL`. Схема `logger-env.schema.ts` принимает только `log`, `debug` и `error`; при отсутствии переменной уровень зависит от `NODE_ENV`.
+
+### HTTP и Request ID
+
+`pino-http` формирует одну итоговую запись на запрос с полями `requestId`, `req.id`, `req.method`, `req.path`, `res.statusCode` и `responseTime` в миллисекундах. Вывод записи зависит от минимального уровня `LOG_LEVEL`.
+
+| Результат HTTP-запроса | Уровень |
+| --- | --- |
+| 2xx, 3xx | `debug` |
+| 4xx | `log` |
+| 5xx или ошибка обработки | `error` |
+
+`request-id.ts` генерирует UUID v4 на стороне сервера и привязывает его к исходному HTTP-запросу. Fastify и Pino получают один идентификатор. Входящий заголовок клиента не используется для генерации ID. Через контекст `nestjs-pino` прикладные записи в рамках HTTP-запроса получают тот же `requestId`, включая асинхронное выполнение. `httpLoggingSetup` возвращает его в `X-Request-ID` и логирует ранние ответы Fastify, обходящие middleware Pino, например CORS-preflight, без дублирования обычных итоговых записей.
+
+Request ID действует в пределах одного HTTP-запроса приложения. Передача идентификатора между Telegram и Core и распределённая трассировка пока не реализованы.
+
+### Защита чувствительных данных
+
+- `logger-serializers.ts` ограничивает записи HTTP и ошибок безопасными полями. В путь попадают только известные публичные маршруты без query-параметров и фрагментов. Неизвестные пути заменяются на `[REDACTED]`.
+- `redact` и обработчик вложенных полей в `logger-sanitizer.ts` используют общий список чувствительных полей. Структурированные записи обрабатываются через `formatters.log`, текст сообщения — через сериализатор `msg`. Маскирование известных секретов (включая URL-кодированные), абсолютных HTTP/PostgreSQL URL и строк авторизации происходит до формирования JSON, без его повторного разбора. Проверка текста сохраняет уровень, время, имя сервиса, окружение и проверенные идентификаторы запросов.
+- Исключения передаются как `err` со стабильным сообщением операции. Сериализатор сохраняет безопасный тип, общее сообщение и допустимый код ошибки. Стеки, исходные сообщения исключений, причины, SQL-параметры, HTTP-заголовки, тела запросов и ответов, Telegram Update и фотографии исключаются из соответствующих записей.
+- Защита действует в пределах логгера и настроенных правил. Произвольные чувствительные данные в свободном тексте или SQL-литералах могут остаться видимыми, поэтому их нельзя передавать в логгер.
+
+### TypeORM
+
+В Core адаптер `apps/core/src/infrastructure/database/typeorm.logger.ts` наследует `AbstractLogger` TypeORM и передаёт события через стандартный Logger NestJS в Pino. `DatabaseModule` включает категории `query`, `error` и `warn`.
+
+- SQL-запросы выводятся на `debug` с исходным текстом и плейсхолдерами, без отдельно переданных значений параметров.
+- Ошибки запросов выводятся на `error` с кодом SQLSTATE при его наличии.
+- Предупреждения, миграции и медленные запросы поддерживаются на `log`. Для медленных запросов адаптер сохраняет длительность, порог `maxQueryExecutionTime` пока не настроен.
 
 ## Будущие бизнес-модули
 
@@ -88,11 +139,12 @@ receipt-tracker/
 ## Открытые решения и отложенные задачи
 
 - Транспорт Telegram → Core и механизм фоновой обработки.
-- Telegram-библиотека, получение обновлений, аккаунт пользователя и авторизация.
+- Дальнейшие сценарии Telegram, аккаунт пользователя и авторизация.
 - OCR-провайдер и хранение исходных изображений.
 - Статусы чеков, дубли, повторные попытки, проверка сумм и подтверждение пользователем.
 - Конкретные бизнес-модули, схема данных и стратегия миграций.
 - Схемы валидации для будущих маршрутов и настройка cookies при появлении соответствующего сценария.
 - Отдельная тестовая БД и окружение Core e2e.
+- Межсервисная корреляция логов, распределённая трассировка и централизованный сбор логов при появлении соответствующей потребности.
 
 Это не список компонентов для немедленного создания. Обновляйте документ при принятии решений и изменении границ или структуры приложения.

@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import type { LoggerOptions } from 'typeorm';
+import { TypeOrmLogger } from './typeorm.logger';
+
+const logging: LoggerOptions = ['query', 'error', 'warn'];
 
 @Module({
   imports: [
@@ -15,11 +19,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         database: config.getOrThrow<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: false,
-        logging: true,
-        
+        logging,
+        logger: new TypeOrmLogger(logging),
       }),
     }),
   ],
 })
-
 export class DatabaseModule {}

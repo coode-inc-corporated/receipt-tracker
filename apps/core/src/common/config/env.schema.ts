@@ -1,8 +1,10 @@
+import { loggerEnvSchema } from '@app/common';
 import { z } from 'zod';
-
 
 //схема валидации переменных окружения Core
 export const envSchema = z.object({
+  ...loggerEnvSchema.shape,
+
   HOST: z.string().trim().min(1).default('localhost'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 
@@ -19,5 +21,4 @@ export const envSchema = z.object({
   DB_USERNAME: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
   DB_NAME: z.string().min(1),
-
 });

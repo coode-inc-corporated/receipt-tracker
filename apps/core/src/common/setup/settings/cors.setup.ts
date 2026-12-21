@@ -11,5 +11,6 @@ export function corsSetup(
   app.enableCors({
     origin: allowedOrigins,
     credentials: false,
+    exposedHeaders: ['X-Request-ID'],
   });
 }
