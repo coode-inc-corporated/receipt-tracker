@@ -4,7 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { CoreModule } from './common/core.module';
-import { ProccesRequestModule } from './process-request/procces-request.module';
+import { ReceiptModule } from './receipt/receipt.module';
 import { CqrsModule } from '@nestjs/cqrs';
 import { FileModule } from './file/file.module';
 import { AiModule } from './ai/ai.module';
@@ -15,7 +15,7 @@ import { AiModule } from './ai/ai.module';
     CoreModule,
     CqrsModule.forRoot(),
     InfrastructureModule,
-    ProccesRequestModule,
+    ReceiptModule,
     FileModule, 
     AiModule
   ],

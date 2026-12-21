@@ -12,8 +12,8 @@ import { AddReceiptCommand } from '../application/use-cases/add-receipt.use-case
 import { FindReceiptByIdQuery } from '../application/queries/find-receipt-by-id.query-handler';
 import { FindReceiptsListByIdQuery } from '../application/queries/find-receipts-list-by-id.query-handler';
 
-@Controller('process-request')
-export class ProcessRequestController {
+@Controller('receipt')
+export class ReceiptController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,

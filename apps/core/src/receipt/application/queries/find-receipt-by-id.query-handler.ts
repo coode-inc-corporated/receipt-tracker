@@ -1,5 +1,5 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { ProccesRequestQueryRepository } from '../../infrastructure/query/process-request.query-repository';
+import { ReceiptQueryRepository } from '../../infrastructure/query/receipt.query-repository';
 import { DomainException, DomainExceptionCode } from '@app/common';
 
 export class FindReceiptByIdQuery {
@@ -12,11 +12,11 @@ export class FindReceiptByIdQuery {
 @QueryHandler(FindReceiptByIdQuery)
 export class FindReceiptByIdQueryHandler implements IQueryHandler<FindReceiptByIdQuery> {
   constructor(
-    private readonly proccesRequestQueryRepository: ProccesRequestQueryRepository,
+    private readonly receiptQueryRepository: ReceiptQueryRepository,
   ) {}
 
   async execute(query: FindReceiptByIdQuery) {
-    const receipt = await this.proccesRequestQueryRepository.findReceiptById(
+    const receipt = await this.receiptQueryRepository.findReceiptById(
       query.userId,
       query.receiptId,
     );

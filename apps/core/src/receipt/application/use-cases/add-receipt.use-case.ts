@@ -1,5 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { ProccesRequestRepository } from '../../infrastructure/procces-request.repository';
+import { ReceiptRepository } from '../../infrastructure/receipt.repository';
 import { FileService } from '../../../file/application/file.service';
 import { AiService } from '../../../ai/application/ai.service';
 import { DomainException, DomainExceptionCode } from '@app/common';
@@ -12,7 +12,7 @@ export class AddReceiptCommand {
 @CommandHandler(AddReceiptCommand)
 export class AddReceiptUseCase implements ICommandHandler<AddReceiptCommand> {
   constructor(
-    private readonly proccesPequestRepository: ProccesRequestRepository,
+    private readonly proccesPequestRepository: ReceiptRepository,
     private readonly fileService: FileService,
     private readonly aiService: AiService,
   ) {}

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 @Injectable()
-export class ProccesRequestQueryRepository {
+export class ReceiptQueryRepository {
     constructor(){}
 
     async findReceiptById(userId:any, receiptId: any){
