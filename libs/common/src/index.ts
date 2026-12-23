@@ -6,5 +6,6 @@ export * from './logging/logger-env.schema';
 export * from './logging/logger.config';
 export * from './logging/request-id';
 export * from './logging/http-logging.setup';
+export { getHttpLogLevel } from './logging/logger-levels';
 export * from './logging/bootstrap';
 export { readErrorCode } from './logging/logger-serializers';

@@ -1,16 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PinoLogger } from 'nestjs-pino';
-
-export function getHttpLogLevel(
-  statusCode: number,
-  error?: unknown,
-): 'debug' | 'info' | 'error' {
-  if (error || statusCode >= 500) {
-    return 'error';
-  }
-
-  return statusCode >= 400 ? 'info' : 'debug';
-}
+import { getHttpLogLevel } from './logger-levels';
 
 export function httpLoggingSetup(app: NestFastifyApplication): void {
   const fastify = app.getHttpAdapter().getInstance();

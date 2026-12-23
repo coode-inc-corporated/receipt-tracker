@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { Logger as OrmLogger } from 'typeorm';
+import type { Logger as OrmLogger, LoggerOptions } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { TypeOrmLogger } from './typeorm.logger';
 
@@ -11,7 +11,7 @@ describe('TypeOrmLogger', () => {
     const debug = vi
       .spyOn(Logger.prototype, 'debug')
       .mockImplementation(() => {});
-    const logger = new TypeOrmLogger(['query', 'error', 'warn']);
+    const logger: OrmLogger = new TypeOrmLogger(['query', 'error', 'warn']);
 
     logger.logQuery(query, parameters);
 
@@ -42,7 +42,7 @@ describe('TypeOrmLogger', () => {
     const error = vi
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => {});
-    const logger = new TypeOrmLogger(['error']);
+    const logger: OrmLogger = new TypeOrmLogger(['error']);
 
     logger.logQueryError('private-test-value', query, parameters);
 
@@ -76,7 +76,7 @@ describe('TypeOrmLogger', () => {
 
   it('logs slow query duration and warnings at log level', () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const logger = new TypeOrmLogger(['query', 'error', 'warn']);
+    const logger: OrmLogger = new TypeOrmLogger(['query', 'error', 'warn']);
 
     logger.logQuerySlow(1250, query, parameters);
     logger.log('warn', 'private-test-value');
@@ -92,12 +92,51 @@ describe('TypeOrmLogger', () => {
     ]);
   });
 
+  it.each<[LoggerOptions, string[]]>([
+    [false, []],
+    [true, ['query', 'query.error']],
+    ['all', ['query', 'query.error', 'schema-build', 'log', 'info', 'warn']],
+    [['error'], ['query.error']],
+    [
+      ['query', 'warn'],
+      ['query', 'warn'],
+    ],
+    [
+      ['schema', 'info', 'log'],
+      ['schema-build', 'log', 'info'],
+    ],
+  ])('preserves TypeORM filtering for %j', (options, expected) => {
+    const record = vi.fn();
+    vi.spyOn(Logger.prototype, 'debug').mockImplementation(record);
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(record);
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(record);
+    const logger: OrmLogger = new TypeOrmLogger(options);
+
+    logger.logQuery(query, parameters);
+    logger.logQueryError('private-test-value', query, parameters);
+    logger.logSchemaBuild('private-test-value');
+    logger.log('log', 'private-test-value');
+    logger.log('info', 'private-test-value');
+    logger.log('warn', 'private-test-value');
+    logger.logQuerySlow(1250, query, parameters);
+    logger.logMigration('private-test-value');
+
+    expect(record.mock.calls.map(([entry]) => entry.event)).toEqual(
+      [...expected, 'query.slow', 'migration'].map(
+        (event) => `database.${event}`,
+      ),
+    );
+    expect(JSON.stringify(record.mock.calls)).not.toContain(
+      'private-test-value',
+    );
+  });
+
   it('respects TypeORM logging options', () => {
     const debug = vi
       .spyOn(Logger.prototype, 'debug')
       .mockImplementation(() => {});
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const logger = new TypeOrmLogger(['error']);
+    const logger: OrmLogger = new TypeOrmLogger(['error']);
 
     logger.logQuery(query, parameters);
     logger.log('warn', 'private-test-value');
