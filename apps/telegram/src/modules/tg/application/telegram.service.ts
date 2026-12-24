@@ -36,8 +36,8 @@ export class TelegramService {
       return 'success';
     } catch (error: unknown) {
       this.logger.error(
+        { err: error },
         'Не удалось зарегистрировать пользователя в Core',
-        error instanceof Error ? error.stack : String(error),
       );
 
       return 'error';

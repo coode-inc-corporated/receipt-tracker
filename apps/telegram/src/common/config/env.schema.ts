@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import { loggerEnvSchema } from '@app/common';
 
 export const envSchema = z.object({
+  ...loggerEnvSchema.shape,
+
   HOST: z.string().trim().min(1).default('localhost'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   NODE_ENV: z

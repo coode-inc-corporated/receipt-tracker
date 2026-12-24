@@ -107,8 +107,8 @@ describe('TelegramBotController /start', () => {
     await bot.handleUpdate(startUpdate(privateChat));
 
     expect(logError).toHaveBeenCalledWith(
+      { err: error },
       'Не удалось зарегистрировать пользователя в Core',
-      error.stack,
     );
     expect(reply).toHaveBeenCalledTimes(1);
     expect(reply).toHaveBeenCalledWith(

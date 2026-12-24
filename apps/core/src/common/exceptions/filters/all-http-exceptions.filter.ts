@@ -31,8 +31,8 @@ export class AllHttpExceptionsFilter extends BaseExceptionFilter<unknown> {
 
     if (isServerError) {
       this.logger.error(
-        message,
-        exception instanceof Error ? exception.stack : undefined,
+        { err: exception, statusCode: status },
+        'Ошибка обработки HTTP-запроса',
       );
     }
 

@@ -8,16 +8,18 @@ import { ReceiptModule } from './receipt/receipt.module';
 import { CqrsModule } from '@nestjs/cqrs';
 import { FileModule } from './file/file.module';
 import { AiModule } from './ai/ai.module';
+import { loggerModule } from './logger-dynamic-module';
 
 @Module({
   imports: [
     configModule,
     CoreModule,
-    CqrsModule.forRoot(),
     InfrastructureModule,
+    CqrsModule.forRoot(),
     ReceiptModule,
-    FileModule, 
-    AiModule
+    FileModule,
+    AiModule,
+    loggerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

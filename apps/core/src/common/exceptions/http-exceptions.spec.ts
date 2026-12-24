@@ -14,6 +14,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { LoggerModule } from 'nestjs-pino';
 import { z } from 'zod';
 import { CoreConfig } from '../config/core.config';
 import { CoreModule } from '../core.module';
@@ -79,7 +80,12 @@ describe('Core HTTP exceptions', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [CoreModule],
+      imports: [
+        CoreModule,
+        LoggerModule.forRoot({
+          pinoHttp: { level: 'silent', autoLogging: false },
+        }),
+      ],
       controllers: [TestController],
     })
       .overrideProvider(CoreConfig)
